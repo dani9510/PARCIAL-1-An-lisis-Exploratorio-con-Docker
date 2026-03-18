@@ -1,1 +1,0 @@
-# PARCIAL-1-An-lisis-Exploratorio-con-Docker
