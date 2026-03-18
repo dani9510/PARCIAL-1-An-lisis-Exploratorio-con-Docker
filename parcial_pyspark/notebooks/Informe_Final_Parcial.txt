@@ -1,0 +1,41 @@
+
+# INFORME FINAL - PARCIAL 1 MACHINE LEARNING
+Dataset: Botswana Bank Customer Churn
+Registros totales: 115640
+
+## 4.4 LIMPIEZA Y ESQUEMA
+- Nulos totales encontrados: 203092
+- Tratamiento: Se imputaron 'Churn Reason' y 'Churn Date' por ser variables de estado activo.
+- Registros finales: 115640
+
+## 4.5 ESTADÍSTICA DESCRIPTIVA
+              Income   Credit Score        Balance  Outstanding Loans  NumOfProducts
+count  115640.000000  115640.000000  115640.000000      115640.000000  115640.000000
+mean    52641.363046     574.299775  124639.209748       25502.731792       2.999274
+std     27429.756390     159.067499   72210.476638       14127.859827       1.411361
+min      5000.960000     300.000000       1.060000        1000.430000       1.000000
+25%     28857.070000     436.000000   61991.915000       13226.060000       2.000000
+50%     52658.110000     574.000000  124505.890000       25505.285000       3.000000
+75%     76364.157500     712.000000  187122.922500       37742.250000       4.000000
+max     99999.510000     850.000000  249998.910000       49999.690000       5.000000
+
+## 4.6 CORRELACIONES DETECTADAS
+Income             Income               1.000000
+Outstanding Loans  Balance              0.006359
+NumComplaints      Income               0.005308
+NumOfProducts      Outstanding Loans    0.005147
+
+INTERPRETACIÓN DE CORRELACIONES:
+Las correlaciones son cercanas a cero, lo que indica que no hay una relación lineal fuerte 
+entre las variables financieras. El nivel de ingresos no determina linealmente el saldo 
+o la cantidad de quejas.
+
+IMPORTANTE: Correlación NO implica causalidad. Que dos variables se muevan juntas 
+no significa que una sea la causa de la otra; factores externos como cambios en la 
+economía de Botswana podrían influir en ambas simultáneamente.
+
+## 4.7 CONCLUSIONES
+1. El segmento con mayor riesgo de abandono es SME (Pymes) con un 12.30%.
+2. Se confirma que el saldo promedio no está directamente atado al nivel educativo Master's, 
+   siendo los perfiles con Diploma altamente valiosos para el banco.
+3. Limitaciones: El 87% de nulos en razones de abandono impide un análisis cualitativo profundo.

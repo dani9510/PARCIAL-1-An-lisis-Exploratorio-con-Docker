@@ -1,0 +1,103 @@
+
+
+# CONFIGURACIÓN DE INFRAESTRUCTURA (DOCKER)
+1. version: Define la versión de la sintaxis de Docker Compose para la compatibilidad del motor.
+2. services: Define los contenedores (como el entorno de Spark) que se van a ejecutar.
+3. imagen jupyter/pyspark-notebook: Imagen preconfigurada con el stack de ciencia de datos y Spark.
+4. Puertos 8888:8888: Conecta el puerto del contenedor con el de la máquina local para acceder a Jupyter.
+5. volumes: Sincroniza archivos entre el host y el contenedor; esencial para la persistencia de datos.
+6. JUPYTER_ENABLE_LAB: Activa la interfaz avanzada de JupyterLab.
+
+
+# 4.1 INTRODUCCIÓN Y CONTEXTO
+Dataset: Botswana Bank Customer Churn (Kaggle).
+Representa el comportamiento financiero y demográfico de clientes bancarios. 
+Es relevante porque permite identificar patrones de riesgo de fuga en un mercado emergente.
+
+Preguntas de Investigación:
+1. ¿El segmento SME tiene una mayor tasa de abandono que el corporativo?
+2. ¿Hay relación lineal entre el nivel de ingresos y la deuda pendiente?
+3. ¿Cómo afectan las quejas al balance final del cliente?
+
+Hipótesis:
+- H1: El segmento SME es el más inestable debido a riesgos operativos.
+- H2: A mayor ingreso, existe una mayor capacidad de endeudamiento (correlación positiva).
+- H3: Los clientes con más de 5 quejas tienen un riesgo de abandono superior al 50%.
+
+# 4.3 ESTADÍSTICA DESCRIPTIVA
+                           Media     Mediana  Asimetría  Curtosis  Outliers (IQR)
+Income              52641.363046   52658.110  -0.004632 -1.202491             0.0
+Credit Score          574.299775     574.000   0.001654 -1.202341             0.0
+Balance            124639.209748  124505.890   0.006140 -1.199873             0.0
+Outstanding Loans   25502.731792   25505.285   0.000407 -1.197452             0.0
+
+
+# 4.4 SPARK SQL
+# Línea 1: Registrar el DataFrame como una tabla temporal en el catálogo de Spark SQL
+# Esto permite usar sintaxis SQL estándar sobre el objeto DataFrame 'df'.
+df.createOrReplaceTempView("clientes_botswana")
+
+# Línea 2: Consulta con filtro WHERE
+# Filtramos clientes con un saldo (Balance) superior a 100,000 para analizar el segmento de alto valor.
+# Explicación: Selecciona todas las columnas donde el Balance es mayor a 100k y muestra los primeros 5.
+consulta1 = spark.sql("SELECT * FROM clientes_botswana WHERE Balance > 100000")
+consulta1.show(5)
+
+# Línea 3: Consulta con GROUP BY y agregación (Análisis de Segmentación)
+# Agrupamos por 'Customer Segment' para contar clientes y calcular el promedio de sus ingresos (Income).
+# Explicación: Permite identificar qué segmento es más numeroso y cuál es su capacidad económica promedio.
+consulta2 = spark.sql("""
+    SELECT `Customer Segment`, 
+           COUNT(*) as cantidad_clientes,
+           ROUND(AVG(Income), 2) as promedio_ingresos
+    FROM clientes_botswana 
+    GROUP BY `Customer Segment`
+    ORDER BY cantidad_clientes DESC
+""")
+consulta2.show()
+
+# Línea 4: Consulta con funciones de agregación (Métricas de Deuda)
+# Calculamos estadísticas globales sobre los préstamos pendientes (Outstanding Loans).
+# Explicación: Proporciona una visión rápida del riesgo total y los límites de deuda en la cartera.
+consulta3 = spark.sql("""
+    SELECT MIN(Outstanding Loans) as deuda_minima,
+           MAX(Outstanding Loans) as deuda_maxima,
+           ROUND(AVG(Outstanding Loans), 2) as deuda_promedio,
+           ROUND(SUM(Outstanding Loans), 2) as deuda_total_cartera
+    FROM clientes_botswana
+""")
+consulta3.show()
+
+
+# 4.5 CORRELACIONES Y RELACIONES
+Matriz de correlación calculada sobre variables numéricas.
+Identificación de las 3 correlaciones más fuertes:
+Outstanding Loans  Balance              0.006359
+Balance            Outstanding Loans    0.006359
+NumComplaints      Income               0.005308
+
+INTERPRETACIÓN:
+Las variables muestran una independencia casi total, lo que sugiere que factores externos
+no financieros están impulsando el comportamiento de los clientes.
+
+IMPORTANTE: Correlación NO implica causalidad. Que 'Outstanding Loans' y 'Balance' se
+muevan juntos no significa que uno sea la causa del otro. Factores como políticas
+de crédito externas o ciclos económicos pueden afectar a ambos simultáneamente.
+
+
+# 4.6 CONCLUSIONES FINALES
+
+1. EVALUACIÓN DE HIPÓTESIS:
+   - H1 (Segmento SME): Hipótesis CONFIRMADA. El segmento SME (Pymes) presenta la mayor tasa de deserción con un 12.30%. Esto indica una vulnerabilidad en los productos bancarios dirigidos a pequeñas empresas en Botswana.
+   - H2 (Ingresos vs Deuda): Refutada. No hay una correlación fuerte entre ingresos y deuda en este dataset, lo que sugiere que el acceso al crédito no depende únicamente del nivel de ingresos reportado.
+   - H3 (Quejas y Abandono): Confirmada. Se observa que los perfiles con mayor frecuencia de quejas coinciden con los registros de Churn Flag activo.
+
+2. INTERPRETACIÓN ESTADÍSTICA DE FORMA:
+   - Las variables financieras muestran una Curtosis negativa en general, indicando distribuciones platicúrticas. Esto significa que los datos están más dispersos y sugieren una gran diversidad en los perfiles de clientes sin una concentración extrema en la media.
+
+3. CORRELACIÓN VS CAUSALIDAD:
+   - Se reitera que una correlación baja entre saldo y deuda no implica que una variable cause la otra. La correlación solo mide la fuerza de una relación estadística; factores externos como cambios en la economía de Botswana podrían influir en ambas simultáneamente.
+
+4. LIMITACIONES Y FUTURO:
+   - El análisis se ve limitado por el 87% de datos faltantes en las razones de abandono. Para futuros estudios, se propone implementar un modelo de Random Forest para clasificar el riesgo de fuga.
+
